@@ -1687,9 +1687,38 @@ document.getElementById("formHoras").addEventListener("submit",async function(e)
     };
 
     boton.disabled = true;
-    boton.textContent = "Guardando...";
+    boton.textContent = "Verificando...";
 
     try{
+
+        // Consultar Supabase para detectar registros del mismo operario y fecha.
+        const urlDuplicados =
+            API + "horas_extras?select=id" +
+            "&operario_id=eq." + encodeURIComponent(operario.id) +
+            "&fecha=eq." + encodeURIComponent(fecha) +
+            "&limit=1";
+
+        const duplicados = await consultarSupabase(urlDuplicados);
+
+        if(Array.isArray(duplicados) && duplicados.length > 0){
+
+            const continuar = window.confirm(
+                "ATENCIÓN: Este operario ya tiene un registro de horas extras cargado para el día " +
+                fecha + ".\n\n¿Desea cargar otro registro de todas formas?"
+            );
+
+            if(!continuar){
+                mostrarMensaje(
+                    mensaje,
+                    "Carga cancelada. No se guardó un nuevo registro.",
+                    "error"
+                );
+                return;
+            }
+
+        }
+
+        boton.textContent = "Guardando...";
 
         await consultarSupabase(
             API + "horas_extras",
@@ -1718,7 +1747,7 @@ document.getElementById("formHoras").addEventListener("submit",async function(e)
 
         mostrarMensaje(
             mensaje,
-            "No se pudo guardar el registro: " + error.message,
+            "No se pudo verificar o guardar el registro: " + error.message,
             "error"
         );
 
